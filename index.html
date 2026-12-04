@@ -12,9 +12,9 @@
 </head>
 <body>
     <!-- Login Screen -->
-    <div id="login-section" class="app-container" style="justify-content: center; align-items: center; background: radial-gradient(at top left, rgba(59, 130, 246, 0.2) 0px, transparent 50%), radial-gradient(at bottom right, rgba(16, 185, 129, 0.2) 0px, transparent 50%);">
-        <div class="glass-panel" style="width: 100%; max-width: 400px; padding: 40px;">
-            <div style="text-align: center; margin-bottom: 30px;">
+    <div id="login-section" class="app-container login-screen">
+        <div class="glass-panel login-card">
+            <div class="login-brand">
                 <ion-icon name="storefront" style="font-size: 3rem; color: var(--primary-color);"></ion-icon>
                 <h2 style="margin-top: 10px;">Iniciar Sesión</h2>
                 <p style="color: var(--text-secondary); font-size: 0.9rem;">Accede al sistema POS MIPYMES</p>
@@ -37,29 +37,33 @@
 
     <div id="main-app" class="app-container" style="display: none;">
         <!-- Sidebar Navigation -->
-        <nav class="sidebar glass-panel">
+        <nav class="sidebar glass-panel" aria-label="Navegación principal">
             <div class="logo">
                 <ion-icon name="storefront"></ion-icon>
                 <span>POS MIPYMES</span>
             </div>
             <ul class="nav-links">
-                <li class="active" data-view="dashboard" id="nav-dashboard">
+                <li class="active" data-view="dashboard" id="nav-dashboard" role="button" tabindex="0" aria-current="page">
                     <ion-icon name="grid-outline"></ion-icon>
                     <span>Dashboard</span>
                 </li>
-                <li data-view="pos" id="nav-pos">
+                <li data-view="pos" id="nav-pos" role="button" tabindex="0">
                     <ion-icon name="cash-outline"></ion-icon>
                     <span>Punto de Venta</span>
                 </li>
-                <li data-view="inventory" id="nav-inventory">
+                <li data-view="inventory" id="nav-inventory" role="button" tabindex="0">
                     <ion-icon name="cube-outline"></ion-icon>
                     <span>Inventario</span>
                 </li>
-                <li data-view="logs" id="nav-logs">
+                <li data-view="logs" id="nav-logs" role="button" tabindex="0">
                     <ion-icon name="list-outline"></ion-icon>
                     <span>Registro Actividad</span>
                 </li>
             </ul>
+            <div class="sidebar-note">
+                <ion-icon name="sparkles-outline"></ion-icon>
+                <span>Tu negocio, en orden</span>
+            </div>
         </nav>
 
         <!-- Main Content Area -->
@@ -67,13 +71,13 @@
             <!-- Header -->
             <header class="top-header glass-panel">
                 <h1 id="view-title">Dashboard Principal</h1>
-                <div class="user-info" style="display: flex; align-items: center; gap: 20px;">
+                <div class="user-info">
                     <div class="date-time" id="datetime-display"></div>
-                    <div style="display: flex; align-items: center; gap: 8px; color: var(--text-secondary);">
-                        <ion-icon name="person-circle-outline" style="font-size: 1.4rem;"></ion-icon>
+                    <div class="user-chip">
+                        <ion-icon name="person-circle-outline"></ion-icon>
                         <span id="current-user-display">Usuario</span>
                     </div>
-                    <button class="btn btn-secondary" id="btn-logout" style="padding: 6px 12px; font-size: 0.85rem;">
+                    <button class="btn btn-secondary logout-button" id="btn-logout">
                         <ion-icon name="log-out-outline"></ion-icon> Salir
                     </button>
                 </div>
@@ -156,7 +160,7 @@
                     <div class="pos-products glass-panel">
                         <div class="search-bar">
                             <ion-icon name="search-outline"></ion-icon>
-                            <input type="text" id="pos-search" placeholder="Buscar producto...">
+                            <input type="text" id="pos-search" placeholder="Buscar producto..." aria-label="Buscar producto">
                         </div>
                         <div class="product-grid" id="pos-product-list">
                             <!-- Products generated dynamically -->

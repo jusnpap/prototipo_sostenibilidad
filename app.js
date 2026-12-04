@@ -20,6 +20,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const targetView = link.getAttribute('data-view');
             switchView(targetView, link);
         });
+        link.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                link.click();
+            }
+        });
     });
 
     // Login Form
@@ -121,8 +127,12 @@ function updateDateTime() {
 }
 
 function switchView(viewId, activeLink) {
-    navLinks.forEach(link => link.classList.remove('active'));
+    navLinks.forEach(link => {
+        link.classList.remove('active');
+        link.removeAttribute('aria-current');
+    });
     activeLink.classList.add('active');
+    activeLink.setAttribute('aria-current', 'page');
     
     views.forEach(view => view.classList.remove('active'));
     document.getElementById(`view-${viewId}`).classList.add('active');
@@ -241,6 +251,10 @@ async function logAction(action, reason) {
 function renderInventoryList(products) {
     const tbody = document.getElementById('inventory-list');
     tbody.innerHTML = '';
+    if (products.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No hay productos para mostrar</td></tr>';
+        return;
+    }
     products.forEach(p => {
         const stockClass = p.stock <= p.min_stock ? 'status-danger' : 'status-success';
         tbody.innerHTML += `
@@ -252,8 +266,8 @@ function renderInventoryList(products) {
                 <td><span class="status-badge ${p.stock <= p.min_stock ? 'status-danger' : ''}" style="${p.stock > p.min_stock ? 'background:rgba(16,185,129,0.2); color:#6ee7b7' : ''}">${p.stock}</span></td>
                 <td>${p.expiry_date || '-'}</td>
                 <td>
-                    <button class="btn-icon" onclick="editProduct('${p.id}')"><ion-icon name="create-outline"></ion-icon></button>
-                    <button class="btn-icon" style="color:var(--danger-color)" onclick="deleteProduct('${p.id}')"><ion-icon name="trash-outline"></ion-icon></button>
+                    <button class="btn-icon" aria-label="Editar ${p.name}" title="Editar producto" onclick="editProduct('${p.id}')"><ion-icon name="create-outline"></ion-icon></button>
+                    <button class="btn-icon" style="color:var(--danger-color)" aria-label="Eliminar ${p.name}" title="Eliminar producto" onclick="deleteProduct('${p.id}')"><ion-icon name="trash-outline"></ion-icon></button>
                 </td>
             </tr>
         `;
@@ -357,13 +371,17 @@ async function confirmDeleteProduct(e) {
 function renderPosProducts(products) {
     const grid = document.getElementById('pos-product-list');
     grid.innerHTML = '';
+    if (products.length === 0) {
+        grid.innerHTML = '<div class="empty-state product-empty">No encontramos productos con esa búsqueda.</div>';
+        return;
+    }
     products.forEach(p => {
         grid.innerHTML += `
-            <div class="product-card" onclick="addToCart('${p.id}')">
+            <button type="button" class="product-card" onclick="addToCart('${p.id}')" ${p.stock <= 0 ? 'disabled' : ''} aria-label="Agregar ${p.name} al carrito. Precio $${p.sale_price.toFixed(2)}. Stock ${p.stock}">
                 <h4>${p.name}</h4>
                 <div class="price">$${p.sale_price.toFixed(2)}</div>
-                <div class="stock">Stock disponible: ${p.stock}</div>
-            </div>
+                <div class="stock">${p.stock > 0 ? `Stock disponible: ${p.stock}` : 'Agotado'}</div>
+            </button>
         `;
     });
 }
