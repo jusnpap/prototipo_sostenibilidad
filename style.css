@@ -798,11 +798,11 @@ input:focus {
     margin-top: 12px;
 }
 
-#view-accounts .table-container {
+#view-pending-accounts .table-container {
     padding: 20px;
 }
 
-#view-accounts .inventory-table {
+#view-pending-accounts .inventory-table {
     min-width: 900px;
 }
 
@@ -1077,7 +1077,7 @@ input:focus {
         grid-template-columns: 1fr;
     }
 
-    #view-accounts .inventory-table {
+    #view-pending-accounts .inventory-table {
         min-width: 900px;
     }
 

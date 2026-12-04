@@ -56,13 +56,17 @@
                     <ion-icon name="cube-outline"></ion-icon>
                     <span>Inventario</span>
                 </li>
+                <li data-view="accounts" id="nav-accounts" role="button" tabindex="0">
+                    <ion-icon name="people-outline"></ion-icon>
+                    <span>Cuentas</span>
+                </li>
+                <li data-view="pending-accounts" id="nav-pending-accounts" role="button" tabindex="0">
+                    <ion-icon name="receipt-outline"></ion-icon>
+                    <span>Cuentas pendientes</span>
+                </li>
                 <li data-view="logs" id="nav-logs" role="button" tabindex="0">
                     <ion-icon name="list-outline"></ion-icon>
                     <span>Registro Actividad</span>
-                </li>
-                <li data-view="accounts" id="nav-accounts" role="button" tabindex="0">
-                    <ion-icon name="people-outline"></ion-icon>
-                    <span>Cuentas y fiados</span>
                 </li>
             </ul>
             <div class="sidebar-note">
@@ -251,25 +255,8 @@
                 </div>
             </section>
 
-            <!-- Account and customer credit tracking -->
+            <!-- User account management -->
             <section id="view-accounts" class="view-section">
-                <div class="dashboard-cards">
-                    <div class="card glass-panel highlight-orange">
-                        <div class="card-icon"><ion-icon name="people-outline"></ion-icon></div>
-                        <div class="card-info">
-                            <h3>Fiados pendientes</h3>
-                            <p id="credits-count">0</p>
-                        </div>
-                    </div>
-                    <div class="card glass-panel highlight-red">
-                        <div class="card-icon"><ion-icon name="wallet-outline"></ion-icon></div>
-                        <div class="card-info">
-                            <h3>Saldo por cobrar</h3>
-                            <p id="credits-balance">$0.00</p>
-                        </div>
-                    </div>
-                </div>
-
                 <div id="accounts-admin" class="accounts-admin">
                     <div class="glass-panel accounts-admin-panel">
                         <h2>Cuentas del personal</h2>
@@ -309,7 +296,26 @@
                     </div>
                     <button type="submit" class="btn btn-secondary">Actualizar contraseña</button>
                 </form>
+            </section>
 
+            <!-- Customer credit balances -->
+            <section id="view-pending-accounts" class="view-section">
+                <div class="dashboard-cards">
+                    <div class="card glass-panel highlight-orange">
+                        <div class="card-icon"><ion-icon name="people-outline"></ion-icon></div>
+                        <div class="card-info">
+                            <h3>Fiados pendientes</h3>
+                            <p id="credits-count">0</p>
+                        </div>
+                    </div>
+                    <div class="card glass-panel highlight-red">
+                        <div class="card-icon"><ion-icon name="wallet-outline"></ion-icon></div>
+                        <div class="card-info">
+                            <h3>Saldo por cobrar</h3>
+                            <p id="credits-balance">$0.00</p>
+                        </div>
+                    </div>
+                </div>
                 <div class="glass-panel table-container">
                     <h2 class="panel-title">Registro de fiados y abonos</h2>
                     <table class="inventory-table">

@@ -157,7 +157,8 @@ function switchView(viewId, activeLink) {
         'pos': 'Punto de Venta (Caja)',
         'inventory': 'Gestión de Inventario',
         'logs': 'Registro de Actividad',
-        'accounts': 'Cuentas y fiados'
+        'accounts': 'Cuentas',
+        'pending-accounts': 'Cuentas pendientes'
     };
     viewTitle.innerText = titleMap[viewId];
 
@@ -168,8 +169,9 @@ function switchView(viewId, activeLink) {
     } else if (viewId === 'logs') {
         loadLogs();
     } else if (viewId === 'accounts') {
-        loadCredits();
         if (currentUser.role === 'owner') loadUsers();
+    } else if (viewId === 'pending-accounts') {
+        loadCredits();
     }
 }
 
@@ -259,7 +261,7 @@ async function loadCredits() {
                 <td>${credit.balance > 0 ? `<button class="btn btn-secondary" data-credit-id="${escapeHTML(credit.id)}">Registrar abono</button>` : '-'}</td>
             </tr>
         `;
-    });
+    }, null, 'Aún no hay cuentas pendientes. Registra una venta con método Fiado en Punto de Venta.');
 }
 
 async function registerCreditPayment(creditId) {
@@ -634,7 +636,7 @@ async function confirmPayment(method) {
         clearCart();
         loadInventory(); // Refresh stock
         loadDashboardData(); // Refresh metrics
-        if (method === 'Fiado' && document.getElementById('view-accounts').classList.contains('active')) loadCredits();
+        if (method === 'Fiado' && document.getElementById('view-pending-accounts').classList.contains('active')) loadCredits();
     }
 }
 
@@ -723,7 +725,7 @@ function confirmCierreCaja() {
 }
 
 // Utils
-function renderTable(tableId, data, rowTemplate, viewId = null) {
+function renderTable(tableId, data, rowTemplate, viewId = null, emptyMessage = 'No hay registros para mostrar') {
     // If a viewId is passed, only find the table inside that view to avoid ID conflicts
     const tbody = viewId 
         ? document.querySelector(`#${viewId} #${tableId} tbody`) || document.querySelector(`#${tableId}`) 
@@ -734,7 +736,7 @@ function renderTable(tableId, data, rowTemplate, viewId = null) {
     tbody.innerHTML = '';
     if(data.length === 0) {
         const columns = tbody.closest('table')?.querySelectorAll('thead th').length || 1;
-        tbody.innerHTML = `<tr><td colspan="${columns}" class="empty-state">No hay registros para mostrar</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${columns}" class="empty-state">${emptyMessage}</td></tr>`;
         return;
     }
     data.forEach(item => {
