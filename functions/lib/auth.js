@@ -1,4 +1,4 @@
-const PASSWORD_ITERATIONS = 120000;
+const PASSWORD_ITERATIONS = 100000;
 
 export function jsonResponse(data, status = 200, headers = {}) {
     return new Response(JSON.stringify(data), {

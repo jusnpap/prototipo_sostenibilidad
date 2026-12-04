@@ -52,9 +52,6 @@ export async function onRequestPost(context) {
         });
     } catch (error) {
         console.error('Error al iniciar sesión:', error);
-        return jsonResponse({
-            error: 'No se pudo iniciar sesión.',
-            diagnostic: error instanceof Error ? error.message : String(error)
-        }, 500);
+        return jsonResponse({ error: 'No se pudo iniciar sesión.' }, 500);
     }
 }
