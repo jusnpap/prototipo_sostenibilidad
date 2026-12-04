@@ -36,7 +36,7 @@ export async function onRequestPost(context) {
             id: Date.now().toString(),
             date: newTransaction.created_at,
             action: `Egreso registrado por $${newTransaction.amount.toFixed(2)}`,
-            user: data.user || 'Sistema',
+            user: context.data.user.name,
             reason: newTransaction.reason
         });
 

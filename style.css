@@ -731,6 +731,81 @@ input:focus {
     color: var(--text-secondary);
 }
 
+.status-success {
+    background: rgba(16, 185, 129, 0.2);
+    color: #6ee7b7;
+}
+
+.login-hint {
+    margin-top: 16px;
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.accounts-admin {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+    gap: 16px;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+.accounts-admin-panel,
+.password-form {
+    min-width: 0;
+    padding: 22px;
+}
+
+.accounts-admin h2,
+.panel-title {
+    margin-bottom: 16px;
+    font-size: 1.05rem;
+}
+
+.account-form {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    align-items: end;
+    margin-bottom: 18px;
+}
+
+.account-form .form-group {
+    margin-bottom: 0;
+}
+
+.account-form .btn {
+    grid-column: 1 / -1;
+    justify-self: start;
+}
+
+.payment-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+#credit-details-form {
+    margin-top: 20px;
+    text-align: left;
+}
+
+#credit-details-form .form-actions {
+    margin-top: 12px;
+}
+
+#view-accounts .table-container {
+    padding: 20px;
+}
+
+#view-accounts .inventory-table {
+    min-width: 900px;
+}
+
 .product-empty {
     grid-column: 1 / -1;
     align-self: center;
@@ -802,6 +877,10 @@ input:focus {
 
     .pos-container {
         grid-template-columns: minmax(0, 1fr) 320px;
+    }
+
+    .accounts-admin {
+        grid-template-columns: 1fr;
     }
 }
 
@@ -988,6 +1067,18 @@ input:focus {
 
     #view-logs .inventory-table {
         min-width: 620px;
+    }
+
+    .account-form {
+        grid-template-columns: 1fr;
+    }
+
+    .payment-options {
+        grid-template-columns: 1fr;
+    }
+
+    #view-accounts .inventory-table {
+        min-width: 900px;
     }
 
     .modal {

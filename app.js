@@ -31,15 +31,26 @@ document.addEventListener('DOMContentLoaded', () => {
     // Login Form
     document.getElementById('login-form').addEventListener('submit', handleLogin);
     document.getElementById('btn-logout').addEventListener('click', logout);
+    document.getElementById('user-form').addEventListener('submit', handleUserSubmit);
+    document.getElementById('password-form').addEventListener('submit', handlePasswordSubmit);
+    document.getElementById('credit-details-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        confirmPayment('Fiado');
+    });
+    document.getElementById('credit-back').addEventListener('click', () => {
+        document.getElementById('credit-details').hidden = true;
+        document.getElementById('payment-options').hidden = false;
+    });
+    document.getElementById('credits-list').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-credit-id]');
+        if (button) registerCreditPayment(button.dataset.creditId);
+    });
 
     // Modals
     document.getElementById('btn-add-product').addEventListener('click', () => openProductModal());
     document.querySelectorAll('.close-modal, .close-modal-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-            closeProductModal();
-            document.getElementById('delete-modal').classList.remove('show');
-            document.getElementById('ticket-modal').classList.remove('show');
-            document.getElementById('cierre-modal').classList.remove('show');
+            btn.closest('.modal').classList.remove('show');
         });
     });
 
@@ -72,29 +83,30 @@ document.addEventListener('DOMContentLoaded', () => {
 // Authentication
 function handleLogin(e) {
     e.preventDefault();
-    const user = document.getElementById('login-username').value;
-    const pass = document.getElementById('login-password').value;
+    signIn();
+}
 
-    if (user === 'admin' && pass === 'admin123') {
-        currentUser = { username: 'Admin', role: 'admin' };
-    } else if (user === 'vendedor' && pass === 'vendedor123') {
-        currentUser = { username: 'Vendedor', role: 'vendedor' };
-    } else {
-        showToast('Credenciales incorrectas', 'error');
-        return;
-    }
+async function signIn() {
+    const result = await fetchAPI('auth/login', 'POST', {
+        username: document.getElementById('login-username').value,
+        password: document.getElementById('login-password').value
+    });
+    if (!result) return;
 
+    currentUser = result.user;
     document.getElementById('login-section').style.display = 'none';
     document.getElementById('main-app').style.display = 'flex';
-    document.getElementById('current-user-display').innerText = currentUser.username;
+    document.getElementById('current-user-display').innerText = currentUser.name;
+    document.getElementById('login-form').reset();
     
     sessionSalesTotal = 0;
     applyPermissions();
-    logAction('Inicio de sesión', `El usuario ${currentUser.username} ingresó al sistema.`);
+    logAction('Inicio de sesión', `El usuario ${currentUser.name} ingresó al sistema.`);
 }
 
-function logout() {
-    logAction('Cierre de sesión', `El usuario ${currentUser.username} salió del sistema.`);
+async function logout() {
+    await logAction('Cierre de sesión', `El usuario ${currentUser.name} salió del sistema.`);
+    await fetchAPI('auth/logout', 'POST');
     currentUser = null;
     clearCart();
     document.getElementById('main-app').style.display = 'none';
@@ -107,7 +119,10 @@ function applyPermissions() {
     const navLogs = document.getElementById('nav-logs');
     const navPos = document.getElementById('nav-pos');
     
-    if (currentUser.role === 'vendedor') {
+    const isOwner = currentUser.role === 'owner';
+    document.getElementById('accounts-admin').hidden = !isOwner;
+
+    if (!isOwner) {
         navDash.style.display = 'none';
         navLogs.style.display = 'none';
         switchView('pos', navPos);
@@ -141,7 +156,8 @@ function switchView(viewId, activeLink) {
         'dashboard': 'Dashboard Principal',
         'pos': 'Punto de Venta (Caja)',
         'inventory': 'Gestión de Inventario',
-        'logs': 'Registro de Actividad'
+        'logs': 'Registro de Actividad',
+        'accounts': 'Cuentas y fiados'
     };
     viewTitle.innerText = titleMap[viewId];
 
@@ -151,6 +167,9 @@ function switchView(viewId, activeLink) {
         loadDashboardData();
     } else if (viewId === 'logs') {
         loadLogs();
+    } else if (viewId === 'accounts') {
+        loadCredits();
+        if (currentUser.role === 'owner') loadUsers();
     }
 }
 
@@ -161,20 +180,114 @@ async function fetchAPI(endpoint, method = 'GET', body = null) {
         if (body) options.body = JSON.stringify(body);
         const res = await fetch(`/api/${endpoint}`, options);
         if (!res.ok) {
-            try {
-                const errorData = await res.json();
-                console.error("SERVER ERROR DETAILS:", errorData);
-            } catch (e) {
-                console.error("SERVER ERROR (Not JSON):", res.status);
-            }
-            throw new Error('API Error');
+            const errorData = await res.json().catch(() => ({}));
+            throw new Error(errorData.error || `Error del servidor (${res.status}).`);
         }
         return await res.json();
     } catch (err) {
-        showToast('Error de conexión con el servidor en la nube', 'error');
+        showToast(err.message === 'Failed to fetch' ? 'Error de conexión con el servidor en la nube' : err.message, 'error');
         console.error(err);
         return null;
     }
+}
+
+async function loadUsers() {
+    const users = await fetchAPI('users');
+    if (!users) return;
+
+    renderTable('users-list', users, (user) => `
+        <tr>
+            <td>${escapeHTML(user.name)}</td>
+            <td>${escapeHTML(user.username)}</td>
+            <td>${user.role === 'owner' ? 'Dueño' : 'Vendedor'}</td>
+        </tr>
+    `);
+}
+
+async function handleUserSubmit(event) {
+    event.preventDefault();
+    const result = await fetchAPI('users', 'POST', {
+        name: document.getElementById('new-user-name').value,
+        username: document.getElementById('new-username').value,
+        password: document.getElementById('new-user-password').value
+    });
+
+    if (result) {
+        showToast('Cuenta creada correctamente', 'success');
+        document.getElementById('user-form').reset();
+        loadUsers();
+    }
+}
+
+async function handlePasswordSubmit(event) {
+    event.preventDefault();
+    const result = await fetchAPI('users', 'PATCH', {
+        current_password: document.getElementById('current-password').value,
+        new_password: document.getElementById('new-password').value
+    });
+
+    if (result) {
+        showToast('Contraseña actualizada', 'success');
+        document.getElementById('password-form').reset();
+    }
+}
+
+async function loadCredits() {
+    const credits = await fetchAPI('credits');
+    if (!credits) return;
+
+    const outstanding = credits.filter(credit => credit.balance > 0);
+    document.getElementById('credits-count').innerText = outstanding.length;
+    document.getElementById('credits-balance').innerText = `$${outstanding.reduce((sum, credit) => sum + credit.balance, 0).toFixed(2)}`;
+    renderTable('credits-list', credits, (credit) => {
+        const items = credit.items.map(item => `${item.quantity}x ${escapeHTML(item.name)}`).join(', ');
+        const createdAt = new Date(credit.created_at).toLocaleString('es-ES');
+        const state = credit.balance > 0 ? 'Pendiente' : 'Pagado';
+        const notes = credit.notes ? `<br><small>${escapeHTML(credit.notes)}</small>` : '';
+        const payments = (credit.payments || []).map(payment => `
+            <small>${new Date(payment.created_at).toLocaleString('es-ES')}: $${payment.amount.toFixed(2)} (${escapeHTML(payment.received_by)})</small>
+        `).join('<br>');
+
+        return `
+            <tr>
+                <td>${escapeHTML(credit.customer_name)}${credit.phone ? `<br><small>${escapeHTML(credit.phone)}</small>` : ''}</td>
+                <td>${createdAt}<br><small>Atendió: ${escapeHTML(credit.created_by)}</small>${credit.due_date ? `<br><small>Vence: ${escapeHTML(credit.due_date)}</small>` : ''}</td>
+                <td>${items || '-'}${notes}</td>
+                <td>$${credit.total_amount.toFixed(2)}</td>
+                <td>$${credit.paid_amount.toFixed(2)}${payments ? `<br>${payments}` : ''}</td>
+                <td><strong>$${credit.balance.toFixed(2)}</strong><br><span class="status-badge ${credit.balance > 0 ? 'status-warning' : 'status-success'}">${state}</span></td>
+                <td>${credit.balance > 0 ? `<button class="btn btn-secondary" data-credit-id="${escapeHTML(credit.id)}">Registrar abono</button>` : '-'}</td>
+            </tr>
+        `;
+    });
+}
+
+async function registerCreditPayment(creditId) {
+    const amountText = window.prompt('¿Cuánto abonó el cliente?');
+    if (amountText === null) return;
+
+    const amount = Number(amountText);
+    if (!Number.isFinite(amount) || amount <= 0) {
+        showToast('Escribe un monto válido mayor que cero.', 'error');
+        return;
+    }
+
+    const result = await fetchAPI(`credits/${encodeURIComponent(creditId)}`, 'POST', { amount });
+    if (result) {
+        showToast('Abono registrado', 'success');
+        loadCredits();
+        loadDashboardData();
+    }
+}
+
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    })[character]);
 }
 
 async function loadDashboardData() {
@@ -478,36 +591,60 @@ function processSale() {
         showToast('El carrito está vacío', 'error');
         return;
     }
+    document.getElementById('credit-details').hidden = true;
+    document.getElementById('payment-options').hidden = false;
     document.getElementById('payment-modal').classList.add('show');
 }
 
+function showCreditForm() {
+    document.getElementById('payment-options').hidden = true;
+    document.getElementById('credit-details').hidden = false;
+    document.getElementById('credit-customer').focus();
+}
+
 async function confirmPayment(method) {
+    const creditData = method === 'Fiado' ? {
+        customer_name: document.getElementById('credit-customer').value.trim(),
+        customer_phone: document.getElementById('credit-phone').value.trim(),
+        due_date: document.getElementById('credit-due-date').value,
+        notes: document.getElementById('credit-notes').value.trim()
+    } : {};
+
+    if (method === 'Fiado' && creditData.customer_name.length < 2) {
+        showToast('Escribe el nombre del cliente para registrar el fiado.', 'error');
+        return;
+    }
+
     document.getElementById('payment-modal').classList.remove('show');
     
-    const result = await fetchAPI('sales', 'POST', { items: cart, payment_method: method });
+    const result = await fetchAPI('sales', 'POST', { items: cart, payment_method: method, ...creditData });
     if(result) {
-        showToast(`Venta procesada exitosamente (${method})`, 'success');
+        showToast(method === 'Fiado' ? 'Fiado registrado correctamente' : `Venta procesada exitosamente (${method})`, 'success');
         
         let total = cart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
         sessionSalesTotal += total;
         
-        logAction('Venta Realizada', `Venta procesada por $${total.toFixed(2)} (${method})`);
+        const detail = method === 'Fiado'
+            ? `Fiado de ${creditData.customer_name} por $${total.toFixed(2)}`
+            : `Venta procesada por $${total.toFixed(2)} (${method})`;
+        logAction(method === 'Fiado' ? 'Fiado registrado' : 'Venta Realizada', detail);
         
-        showTicketModal(cart, total);
+        showTicketModal(cart, total, method);
         
         clearCart();
         loadInventory(); // Refresh stock
         loadDashboardData(); // Refresh metrics
+        if (method === 'Fiado' && document.getElementById('view-accounts').classList.contains('active')) loadCredits();
     }
 }
 
-function showTicketModal(soldItems, total) {
+function showTicketModal(soldItems, total, paymentMethod) {
     const modal = document.getElementById('ticket-modal');
     const itemsContainer = document.getElementById('ticket-items');
     
     document.getElementById('ticket-date').innerText = `Fecha: ${new Date().toLocaleString('es-ES')}`;
     document.getElementById('ticket-vendor').innerText = currentUser.username;
-    document.getElementById('ticket-total').innerText = `$${total.toFixed(2)}`;
+    document.getElementById('ticket-total').innerText = `$${total.toFixed(2)}${paymentMethod === 'Fiado' ? ' (FIADO)' : ''}`;
     
     itemsContainer.innerHTML = '';
     soldItems.forEach(item => {
@@ -596,7 +733,8 @@ function renderTable(tableId, data, rowTemplate, viewId = null) {
     
     tbody.innerHTML = '';
     if(data.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:var(--text-secondary)">Todo en orden</td></tr>`;
+        const columns = tbody.closest('table')?.querySelectorAll('thead th').length || 1;
+        tbody.innerHTML = `<tr><td colspan="${columns}" class="empty-state">No hay registros para mostrar</td></tr>`;
         return;
     }
     data.forEach(item => {

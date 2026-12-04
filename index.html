@@ -22,7 +22,7 @@
             <form id="login-form">
                 <div class="form-group">
                     <label>Usuario</label>
-                    <input type="text" id="login-username" required placeholder="admin o vendedor">
+                    <input type="text" id="login-username" required placeholder="Usuario">
                 </div>
                 <div class="form-group" style="margin-bottom: 24px;">
                     <label>Contraseña</label>
@@ -31,6 +31,7 @@
                 <button type="submit" class="btn btn-primary btn-large">
                     <ion-icon name="log-in-outline"></ion-icon> Entrar al Sistema
                 </button>
+                <p class="login-hint">Primer acceso: admin / admin123. Cambia la contraseña al entrar.</p>
             </form>
         </div>
     </div>
@@ -58,6 +59,10 @@
                 <li data-view="logs" id="nav-logs" role="button" tabindex="0">
                     <ion-icon name="list-outline"></ion-icon>
                     <span>Registro Actividad</span>
+                </li>
+                <li data-view="accounts" id="nav-accounts" role="button" tabindex="0">
+                    <ion-icon name="people-outline"></ion-icon>
+                    <span>Cuentas y fiados</span>
                 </li>
             </ul>
             <div class="sidebar-note">
@@ -245,6 +250,84 @@
                     </table>
                 </div>
             </section>
+
+            <!-- Account and customer credit tracking -->
+            <section id="view-accounts" class="view-section">
+                <div class="dashboard-cards">
+                    <div class="card glass-panel highlight-orange">
+                        <div class="card-icon"><ion-icon name="people-outline"></ion-icon></div>
+                        <div class="card-info">
+                            <h3>Fiados pendientes</h3>
+                            <p id="credits-count">0</p>
+                        </div>
+                    </div>
+                    <div class="card glass-panel highlight-red">
+                        <div class="card-icon"><ion-icon name="wallet-outline"></ion-icon></div>
+                        <div class="card-info">
+                            <h3>Saldo por cobrar</h3>
+                            <p id="credits-balance">$0.00</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="accounts-admin" class="accounts-admin">
+                    <div class="glass-panel accounts-admin-panel">
+                        <h2>Cuentas del personal</h2>
+                        <form id="user-form" class="account-form">
+                            <div class="form-group">
+                                <label for="new-user-name">Nombre</label>
+                                <input id="new-user-name" type="text" minlength="2" maxlength="80" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="new-username">Usuario</label>
+                                <input id="new-username" type="text" minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]+" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="new-user-password">Contraseña (mínimo 8 caracteres)</label>
+                                <input id="new-user-password" type="password" minlength="8" maxlength="128" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Crear cuenta de vendedor</button>
+                        </form>
+                        <div class="table-container">
+                            <table>
+                                <thead><tr><th>Nombre</th><th>Usuario</th><th>Tipo</th></tr></thead>
+                                <tbody id="users-list"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <form id="password-form" class="glass-panel password-form">
+                    <h2>Cambiar mi contraseña</h2>
+                    <div class="form-group">
+                        <label for="current-password">Contraseña actual</label>
+                        <input id="current-password" type="password" autocomplete="current-password" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="new-password">Nueva contraseña (mínimo 8 caracteres)</label>
+                        <input id="new-password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+                    </div>
+                    <button type="submit" class="btn btn-secondary">Actualizar contraseña</button>
+                </form>
+
+                <div class="glass-panel table-container">
+                    <h2 class="panel-title">Registro de fiados y abonos</h2>
+                    <table class="inventory-table">
+                        <thead>
+                            <tr>
+                                <th>Cliente</th>
+                                <th>Fecha y hora</th>
+                                <th>Productos / notas</th>
+                                <th>Total</th>
+                                <th>Abonado</th>
+                                <th>Saldo / estado</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="credits-list"></tbody>
+                    </table>
+                </div>
+            </section>
         </main>
     </div>
 
@@ -305,14 +388,43 @@
                 <span class="close-modal" id="close-payment-modal">&times;</span>
             </div>
             <p style="margin-bottom: 24px; color: var(--text-secondary);">Selecciona cómo pagará el cliente:</p>
-            <div style="display: flex; gap: 16px; justify-content: center;">
+            <div id="payment-options" class="payment-options">
                 <button class="btn btn-primary btn-large" onclick="confirmPayment('Efectivo')">
                     <ion-icon name="cash-outline"></ion-icon> Efectivo
                 </button>
                 <button class="btn btn-secondary btn-large" style="background: rgba(16,185,129,0.2); color: #6ee7b7; border-color: #6ee7b7;" onclick="confirmPayment('Transferencia')">
                     <ion-icon name="phone-portrait-outline"></ion-icon> Transferencia
                 </button>
+                <button class="btn btn-secondary btn-large" onclick="showCreditForm()">
+                    <ion-icon name="book-outline"></ion-icon> Fiado
+                </button>
             </div>
+            <form id="credit-details-form">
+                <div id="credit-details" hidden>
+                    <div class="form-group">
+                        <label for="credit-customer">Nombre del cliente</label>
+                        <input id="credit-customer" type="text" maxlength="100">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="credit-phone">Teléfono (opcional)</label>
+                            <input id="credit-phone" type="tel" maxlength="40">
+                        </div>
+                        <div class="form-group">
+                            <label for="credit-due-date">Fecha de vencimiento (opcional)</label>
+                            <input id="credit-due-date" type="date">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="credit-notes">Anotaciones (opcional)</label>
+                        <input id="credit-notes" type="text" maxlength="500" placeholder="Acuerdo, referencia u otra nota">
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" id="credit-back">Volver</button>
+                        <button type="submit" class="btn btn-primary">Registrar fiado</button>
+                    </div>
+                </div>
+            </form>
         </div>
     </div>
 

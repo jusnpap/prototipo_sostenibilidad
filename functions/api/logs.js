@@ -13,7 +13,7 @@ export async function onRequestPost(context) {
         id: Date.now().toString(),
         date: new Date().toISOString(),
         action: data.action,
-        user: data.user || 'Sistema',
+        user: context.data.user.name,
         reason: data.reason || 'N/A'
     };
     logs.push(newLog);
